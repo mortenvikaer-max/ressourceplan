@@ -1,0 +1,1315 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ressourceplanlægger – Vielser (Prototype)</title>
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --panel:#111826;
+      --panel2:#0f1520;
+      --text:#e6edf3;
+      --muted:#9db0c0;
+      --line:#233044;
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --chip:#1b2a3f;
+      --accent:#60a5fa;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --r:16px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:radial-gradient(1200px 800px at 10% 0%, #0e1a2f, var(--bg));
+      color:var(--text); font-family:var(--font);
+    }
+    a{color:inherit}
+    .app{display:grid; grid-template-columns: 340px 1fr 360px; gap:14px; padding:14px; min-height:100vh;}
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:var(--r);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{padding:14px 14px 10px; border-bottom:1px solid rgba(255,255,255,.08); display:flex; align-items:center; justify-content:space-between; gap:10px;}
+    .card .hd h2{margin:0; font-size:14px; letter-spacing:.3px; text-transform:uppercase; color:var(--muted)}
+    .card .bd{padding:14px}
+    .row{display:flex; gap:10px; align-items:center}
+    .col{display:flex; flex-direction:column; gap:10px}
+    .muted{color:var(--muted)}
+    .btn{
+      background:rgba(96,165,250,.15);
+      border:1px solid rgba(96,165,250,.35);
+      color:var(--text);
+      padding:9px 10px; border-radius:12px; cursor:pointer;
+      font-weight:600; font-size:13px;
+      transition: transform .05s ease;
+      user-select:none;
+    }
+    .btn:active{transform: translateY(1px)}
+    .btn.secondary{
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      color:var(--text);
+    }
+    .btn.danger{
+      background:rgba(239,68,68,.14);
+      border:1px solid rgba(239,68,68,.35);
+    }
+    .btn.small{padding:6px 8px; border-radius:10px; font-size:12px}
+
+    input, select{
+      width:100%;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:12px;
+      color:var(--text);
+      padding:9px 10px;
+      outline:none;
+    }
+    label{font-size:12px; color:var(--muted)}
+    .grid2{display:grid; grid-template-columns: 1fr 1fr; gap:10px;}
+    .grid3{display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;}
+    .chip{display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); color:var(--muted); font-size:12px;}
+    .dot{width:9px; height:9px; border-radius:999px; background:var(--accent); display:inline-block}
+    .dot.good{background:var(--good)}
+    .dot.warn{background:var(--warn)}
+    .dot.bad{background:var(--bad)}
+
+    /* Calendar */
+    .toolbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .toolbar .spacer{flex:1}
+    .weekTitle{font-weight:700}
+    .cal{
+      display:grid;
+      grid-template-columns: 60px repeat(7, 1fr);
+      border-top:1px solid rgba(255,255,255,.08);
+      border-left:1px solid rgba(255,255,255,.08);
+      background:rgba(0,0,0,.12);
+    }
+    .cal .cell{
+      min-height:46px;
+      border-right:1px solid rgba(255,255,255,.06);
+      border-bottom:1px solid rgba(255,255,255,.06);
+      padding:6px;
+      position:relative;
+    }
+    .cal .head{min-height:44px; background:rgba(255,255,255,.02)}
+    .cal .time{font-size:11px; color:var(--muted); display:flex; align-items:flex-start; justify-content:flex-end; padding-right:8px}
+    .cal .dayname{font-weight:700; font-size:12px}
+    .cal .daydate{font-size:11px; color:var(--muted)}
+
+    .event{
+      position:absolute;
+      left:6px; right:6px;
+      border-radius:12px;
+      padding:8px;
+      border:1px solid rgba(96,165,250,.35);
+      background:rgba(96,165,250,.16);
+      cursor:pointer;
+      overflow:hidden;
+    }
+    .event .t{font-weight:700; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    .event .s{font-size:11px; color:rgba(230,237,243,.85)}
+    .event.selected{outline:2px solid rgba(255,255,255,.25)}
+
+    .list{display:flex; flex-direction:column; gap:10px}
+    .item{
+      padding:10px; border-radius:14px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.1);
+    }
+    .item .top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+    .item .title{font-weight:800}
+    .item .meta{font-size:12px; color:var(--muted); margin-top:4px}
+    .item .actions{display:flex; gap:6px}
+
+    .kpi{display:grid; grid-template-columns: 1fr 1fr; gap:10px}
+    .kpi .box{
+      padding:12px; border-radius:16px;
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.1);
+    }
+    .kpi .val{font-size:22px; font-weight:900}
+    .kpi .lbl{font-size:12px; color:var(--muted)}
+
+    .bar{
+      height:10px; border-radius:999px;
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.08);
+      overflow:hidden;
+    }
+    .bar > i{display:block; height:100%; width:0%; background:rgba(34,197,94,.65)}
+
+    .warnBox{padding:10px; border-radius:14px; border:1px solid rgba(245,158,11,.35); background:rgba(245,158,11,.12); color:#ffd79a}
+    .badBox{padding:10px; border-radius:14px; border:1px solid rgba(239,68,68,.35); background:rgba(239,68,68,.12); color:#ffb2b2}
+
+    .footerNote{font-size:12px; color:var(--muted); line-height:1.4}
+
+    @media (max-width: 1200px){
+      .app{grid-template-columns: 1fr;}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- LEFT: Resources -->
+    <section class="card" id="resourcesCard">
+      <div class="hd">
+        <h2>Ressourcer</h2>
+        <button class="btn small secondary" id="btnExport" title="Eksportér data">Eksport</button>
+      </div>
+      <div class="bd">
+        <div class="col">
+          <div class="item">
+            <div class="title">Tilføj ressource</div>
+            <div class="meta">Giftefoged eller vidne (eller begge).</div>
+            <div style="height:10px"></div>
+            <div class="grid2">
+              <div>
+                <label>Navn</label>
+                <input id="resName" placeholder="fx Anna Jensen" />
+              </div>
+              <div>
+                <label>Ugentlige timer</label>
+                <input id="resHours" type="number" min="0" step="0.5" value="10" />
+              </div>
+            </div>
+            <div class="grid2" style="margin-top:10px">
+              <div>
+                <label>Rolle</label>
+                <select id="resRole">
+                  <option value="officiant">Giftefoged</option>
+                  <option value="witness">Vidne</option>
+                  <option value="both">Begge</option>
+                </select>
+              </div>
+              <div>
+                <label>Ansættelse</label>
+                <select id="resEmployment">
+                  <option value="fixed">Fast (kapacitet)</option>
+                  <option value="hourly">Timelønnet</option>
+                </select>
+              </div>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn" id="btnAddResource">Tilføj</button>
+              <button class="btn secondary" id="btnResetDemo" title="Indsæt demo-data">Demo</button>
+              <span class="spacer"></span>
+              <button class="btn danger" id="btnClearAll" title="Sletter alt">Nulstil</button>
+            </div>
+          </div>
+
+          <div class="item">
+            <div class="row" style="justify-content:space-between">
+              <div>
+                <div class="title">Ressourceliste</div>
+                <div class="meta">Klik for at se belastning i ugen.</div>
+              </div>
+              <div class="chip" title="Data gemmes lokalt i browseren">
+                <span class="dot"></span>
+                <span>localStorage</span>
+              </div>
+            </div>
+            <div style="height:10px"></div>
+            <div id="resourcesList" class="list"></div>
+          </div>
+
+          <div class="footerNote">
+            <b>Konfliktregel:</b> En ressource kan ikke være på to opgaver i samme tidsrum.
+            Når du vælger giftefoged/vidner til en vielse, filtreres listen automatisk efter ledighed.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER: Calendar + Weddings -->
+    <section class="card" id="calendarCard">
+      <div class="hd">
+        <h2>Kalender</h2>
+        <div class="toolbar">
+          <button class="btn small secondary" id="btnPrevWeek">◀</button>
+          <div class="weekTitle" id="weekTitle">Uge</div>
+          <button class="btn small secondary" id="btnNextWeek">▶</button>
+          <span class="spacer"></span>
+          <button class="btn small" id="btnToday">I dag</button>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="item">
+          <div class="title">Tilføj vielse (ordinær – Rådhus)</div>
+          <div class="meta">Opret en blok, som kan bemandes med giftefoged og evt. op til to vidner.</div>
+          <div style="height:10px"></div>
+          <div class="grid3">
+            <div>
+              <label>Start (dato & tid)</label>
+              <input id="wedStart" type="datetime-local" />
+            </div>
+            <div>
+              <label>Varighed (min.)</label>
+              <input id="wedDuration" type="number" min="10" step="5" value="30" />
+            </div>
+            <div>
+              <label>Vidner</label>
+              <select id="wedWitnessCount">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="btnAddWedding">Tilføj vielse</button>
+            <button class="btn secondary" id="btnAutoAssign" title="Grov auto-fordeling (greedy)">Auto-fordel</button>
+            <span class="spacer"></span>
+            <span class="chip" title="Standard: 1 giftefoged + X vidner per vielse">
+              <span class="dot"></span>
+              <span>1 giftefoged</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="item" style="padding:0">
+          <div class="cal" id="calendarGrid"></div>
+        </div>
+
+        <div class="item">
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <div class="title">Vielser i ugen</div>
+              <div class="meta">Listevisning + hurtig redigering.</div>
+            </div>
+            <button class="btn small secondary" id="btnSortWeddings" title="Sorter efter start">Sorter</button>
+          </div>
+          <div style="height:10px"></div>
+          <div id="weddingsList" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Assignment + Stats -->
+    <section class="card" id="statsCard">
+      <div class="hd">
+        <h2>Overblik</h2>
+        <button class="btn small secondary" id="btnImport" title="Importér data">Import</button>
+      </div>
+      <div class="bd">
+        <div class="col">
+
+          <div class="item">
+            <div class="title">Ugestatistik</div>
+            <div class="meta">Efterspørgsel (timer) vs. kapacitet og bemanding.</div>
+            <div style="height:10px"></div>
+
+            <div class="kpi">
+              <div class="box">
+                <div class="val" id="kpiWeddingCount">0</div>
+                <div class="lbl">Vielser i uge</div>
+              </div>
+              <div class="box">
+                <div class="val" id="kpiTotalHours">0,0</div>
+                <div class="lbl">Timer (samlet bemanding)</div>
+              </div>
+            </div>
+
+            <div style="height:10px"></div>
+
+            <div class="grid2">
+              <div class="box">
+                <div class="row" style="justify-content:space-between">
+                  <div>
+                    <div style="font-weight:800">Giftefoged-timer</div>
+                    <div class="muted" id="officiantHoursLbl">0,0 / 0,0</div>
+                  </div>
+                  <span class="chip"><span class="dot" id="offDot"></span><span id="offStatus">OK</span></span>
+                </div>
+                <div style="height:8px"></div>
+                <div class="bar"><i id="offBar"></i></div>
+              </div>
+              <div class="box">
+                <div class="row" style="justify-content:space-between">
+                  <div>
+                    <div style="font-weight:800">Vidne-timer</div>
+                    <div class="muted" id="witnessHoursLbl">0,0 / 0,0</div>
+                  </div>
+                  <span class="chip"><span class="dot" id="witDot"></span><span id="witStatus">OK</span></span>
+                </div>
+                <div style="height:8px"></div>
+                <div class="bar"><i id="witBar"></i></div>
+              </div>
+            </div>
+
+            <div style="height:10px"></div>
+
+            <div id="shortageBox" class="warnBox" style="display:none"></div>
+            <div id="conflictBox" class="badBox" style="display:none"></div>
+
+            <div style="height:10px"></div>
+            <div class="footerNote">
+              <b>Fortolkning:</b> “Timer (samlet bemanding)” = sum(varighed) for giftefoged + sum(varighed * antal vidner).
+              Kapacitet beregnes ud fra ugentlige timer på ressourcer i ugen.
+            </div>
+          </div>
+
+          <div class="item">
+            <div class="title">Valgt vielse</div>
+            <div class="meta" id="selMeta">Klik på en vielse i kalenderen eller listen.</div>
+            <div style="height:10px"></div>
+
+            <div id="selEmpty" class="muted">Ingen valgt.</div>
+            <div id="selEditor" style="display:none">
+              <div class="grid2">
+                <div>
+                  <label>Giftefoged</label>
+                  <select id="selOfficiant"></select>
+                </div>
+                <div>
+                  <label>Vidne 1</label>
+                  <select id="selWitness1"></select>
+                </div>
+              </div>
+              <div class="grid2" style="margin-top:10px">
+                <div>
+                  <label>Vidne 2</label>
+                  <select id="selWitness2"></select>
+                </div>
+                <div>
+                  <label>Handling</label>
+                  <div class="row">
+                    <button class="btn secondary" id="btnClearAssignment">Ryd bemanding</button>
+                    <button class="btn danger" id="btnDeleteWedding">Slet</button>
+                  </div>
+                </div>
+              </div>
+              <div style="height:10px"></div>
+              <div class="footerNote" id="selHints"></div>
+            </div>
+          </div>
+
+          <div class="item">
+            <div class="title">Belastning pr. ressource (ugen)</div>
+            <div class="meta">Hvor meget tid er allerede brugt af ressourcen i den valgte uge.</div>
+            <div style="height:10px"></div>
+            <div id="workloadList" class="list"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Import/Export modal (simple prompt-based) -->
+  <script>
+    /**********************
+     * Data model
+     **********************/
+    const LS_KEY = 'wedding_resource_planner_v1';
+
+    /**
+     * resource: {
+     *  id, name, role: 'officiant'|'witness'|'both', employment:'fixed'|'hourly', weeklyHours:number
+     * }
+     * wedding: {
+     *  id, startISO, durationMin, witnessCount,
+     *  assignedOfficiantId: string|null,
+     *  assignedWitnessIds: [string|null, string|null]
+     * }
+     */
+
+    const state = {
+      resources: [],
+      weddings: [],
+      weekAnchor: new Date(),
+      selectedWeddingId: null,
+      sortAsc: true,
+    };
+
+    const $$ = (sel, el=document) => el.querySelector(sel);
+    const $$$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+
+    const fmt = {
+      hours(n){
+        // Danish comma
+        return (Math.round(n*10)/10).toFixed(1).replace('.', ',');
+      },
+      date(d){
+        return d.toLocaleDateString('da-DK', {weekday:'short', year:'numeric', month:'short', day:'numeric'});
+      },
+      time(d){
+        return d.toLocaleTimeString('da-DK', {hour:'2-digit', minute:'2-digit'});
+      },
+      datetime(d){
+        return d.toLocaleString('da-DK', {year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+      },
+      weekLabel(monday){
+        // ISO-ish week number approximation
+        const w = isoWeekNumber(monday);
+        const y = monday.getFullYear();
+        const sunday = addDays(monday, 6);
+        const span = `${monday.toLocaleDateString('da-DK', {day:'2-digit', month:'2-digit'})}–${sunday.toLocaleDateString('da-DK', {day:'2-digit', month:'2-digit'})}`;
+        return `Uge ${w} (${y}) · ${span}`;
+      }
+    };
+
+    function uid(prefix='id'){
+      return prefix + '_' + Math.random().toString(16).slice(2) + '_' + Date.now().toString(16);
+    }
+
+    function save(){
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        resources: state.resources,
+        weddings: state.weddings,
+        weekAnchorISO: state.weekAnchor.toISOString(),
+        sortAsc: state.sortAsc,
+      }));
+    }
+
+    function load(){
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return;
+      try{
+        const data = JSON.parse(raw);
+        state.resources = Array.isArray(data.resources) ? data.resources : [];
+        state.weddings = Array.isArray(data.weddings) ? data.weddings : [];
+        state.weekAnchor = data.weekAnchorISO ? new Date(data.weekAnchorISO) : new Date();
+        state.sortAsc = typeof data.sortAsc === 'boolean' ? data.sortAsc : true;
+      }catch(e){
+        console.warn('Kunne ikke læse data', e);
+      }
+    }
+
+    /**********************
+     * Date helpers
+     **********************/
+    function startOfWeekMonday(d){
+      const x = new Date(d);
+      x.setHours(0,0,0,0);
+      const day = (x.getDay()+6)%7; // Monday=0
+      x.setDate(x.getDate()-day);
+      return x;
+    }
+    function addDays(d, n){
+      const x = new Date(d);
+      x.setDate(x.getDate()+n);
+      return x;
+    }
+    function sameWeek(a,b){
+      const sa = startOfWeekMonday(a);
+      const sb = startOfWeekMonday(b);
+      return sa.getTime() === sb.getTime();
+    }
+    function isoWeekNumber(date){
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1)/7);
+    }
+
+    /**********************
+     * Core calculations
+     **********************/
+    function getWeddingsInWeek(monday){
+      const m = startOfWeekMonday(monday);
+      const s = addDays(m, 7);
+      return state.weddings
+        .map(w => ({...w, start: new Date(w.startISO)}))
+        .filter(w => w.start >= m && w.start < s);
+    }
+
+    function weddingEnd(w){
+      return new Date(new Date(w.startISO).getTime() + w.durationMin*60000);
+    }
+
+    function overlaps(aStart, aEnd, bStart, bEnd){
+      return aStart < bEnd && bStart < aEnd;
+    }
+
+    function resourceCanDoRole(resource, role){
+      if(role === 'officiant') return resource.role === 'officiant' || resource.role === 'both';
+      if(role === 'witness') return resource.role === 'witness' || resource.role === 'both';
+      return false;
+    }
+
+    function resourceIsFree(resourceId, startISO, durationMin, ignoreWeddingId=null){
+      const aStart = new Date(startISO);
+      const aEnd = new Date(aStart.getTime() + durationMin*60000);
+      for(const w of state.weddings){
+        if(ignoreWeddingId && w.id === ignoreWeddingId) continue;
+        const used = [w.assignedOfficiantId, ...(w.assignedWitnessIds||[])].filter(Boolean);
+        if(!used.includes(resourceId)) continue;
+        const bStart = new Date(w.startISO);
+        const bEnd = new Date(bStart.getTime() + w.durationMin*60000);
+        if(overlaps(aStart, aEnd, bStart, bEnd)) return false;
+      }
+      return true;
+    }
+
+    function calcWeekDemandHours(monday){
+      const ws = getWeddingsInWeek(monday);
+      let officiant = 0;
+      let witness = 0;
+      for(const w of ws){
+        const h = w.durationMin/60;
+        officiant += h;
+        witness += h * (w.witnessCount||0);
+      }
+      return { officiant, witness, total: officiant + witness };
+    }
+
+    function calcWeekCapacityHours(monday){
+      // All resources count as capacity; additionally compute fixed capacity for officiants
+      const offCap = state.resources
+        .filter(r => resourceCanDoRole(r,'officiant'))
+        .reduce((s,r)=>s+(+r.weeklyHours||0),0);
+
+      const witCap = state.resources
+        .filter(r => resourceCanDoRole(r,'witness'))
+        .reduce((s,r)=>s+(+r.weeklyHours||0),0);
+
+      const offFixedCap = state.resources
+        .filter(r => resourceCanDoRole(r,'officiant') && r.employment==='fixed')
+        .reduce((s,r)=>s+(+r.weeklyHours||0),0);
+
+      return { officiant: offCap, witness: witCap, offFixed: offFixedCap };
+    }
+
+    function calcWeekWorkloadByResource(monday){
+      const ws = getWeddingsInWeek(monday);
+      const map = new Map();
+      for(const r of state.resources) map.set(r.id, { hours:0, count:0, breakdown:{officiant:0,witness:0} });
+
+      for(const w of ws){
+        const h = w.durationMin/60;
+        if(w.assignedOfficiantId && map.has(w.assignedOfficiantId)){
+          const x = map.get(w.assignedOfficiantId);
+          x.hours += h; x.count += 1; x.breakdown.officiant += h;
+        }
+        const ids = (w.assignedWitnessIds||[]).slice(0,2);
+        for(const id of ids){
+          if(!id || !map.has(id)) continue;
+          const x = map.get(id);
+          x.hours += h; x.count += 1; x.breakdown.witness += h;
+        }
+      }
+
+      return map;
+    }
+
+    function findConflictsInWeek(monday){
+      const ws = getWeddingsInWeek(monday)
+        .map(w => ({...w, start: new Date(w.startISO), end: weddingEnd(w)}));
+
+      // For each resource, check pairwise overlaps of weddings they're assigned to.
+      const problems = [];
+      for(const r of state.resources){
+        const involved = ws.filter(w => {
+          const used = [w.assignedOfficiantId, ...(w.assignedWitnessIds||[])].filter(Boolean);
+          return used.includes(r.id);
+        });
+        for(let i=0;i<involved.length;i++){
+          for(let j=i+1;j<involved.length;j++){
+            const a=involved[i], b=involved[j];
+            if(overlaps(a.start,a.end,b.start,b.end)){
+              problems.push({resource:r, a, b});
+            }
+          }
+        }
+      }
+      return problems;
+    }
+
+    /**********************
+     * Rendering
+     **********************/
+    function render(){
+      save();
+      renderWeekTitle();
+      renderResources();
+      renderCalendar();
+      renderWeddingsList();
+      renderSelectedWeddingPanel();
+      renderStats();
+      renderWorkload();
+    }
+
+    function renderWeekTitle(){
+      const monday = startOfWeekMonday(state.weekAnchor);
+      $$('#weekTitle').textContent = fmt.weekLabel(monday);
+    }
+
+    function roleLabel(role){
+      return role==='officiant' ? 'Giftefoged' : role==='witness' ? 'Vidne' : 'Begge';
+    }
+    function empLabel(emp){
+      return emp==='fixed' ? 'Fast' : 'Timeløn';
+    }
+
+    function renderResources(){
+      const monday = startOfWeekMonday(state.weekAnchor);
+      const workload = calcWeekWorkloadByResource(monday);
+      const root = $$('#resourcesList');
+      root.innerHTML = '';
+
+      if(state.resources.length===0){
+        root.innerHTML = `<div class="muted">Ingen ressourcer endnu. Tilføj en giftefoged/vidne ovenfor.</div>`;
+        return;
+      }
+
+      for(const r of state.resources){
+        const w = workload.get(r.id) || {hours:0,count:0,breakdown:{officiant:0,witness:0}};
+        const used = w.hours;
+        const cap = (+r.weeklyHours||0);
+        const pct = cap>0 ? Math.min(100, (used/cap)*100) : 0;
+        const status = used <= cap ? 'OK' : 'Over';
+        const dotClass = used <= cap ? 'good' : 'warn';
+
+        const el = document.createElement('div');
+        el.className = 'item';
+        el.innerHTML = `
+          <div class="top">
+            <div>
+              <div class="title">${escapeHtml(r.name||'(uden navn)')}</div>
+              <div class="meta">${roleLabel(r.role)} · ${empLabel(r.employment)} · ${fmt.hours(cap)} t/uge</div>
+            </div>
+            <div class="actions">
+              <button class="btn small secondary" data-action="edit" data-id="${r.id}">Redigér</button>
+              <button class="btn small danger" data-action="del" data-id="${r.id}">Slet</button>
+            </div>
+          </div>
+          <div style="height:8px"></div>
+          <div class="row" style="justify-content:space-between">
+            <span class="chip"><span class="dot ${dotClass}"></span><span>${status}</span></span>
+            <span class="muted" title="Ugens tildelte timer">${fmt.hours(used)} t tildelt</span>
+          </div>
+          <div style="height:8px"></div>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+          <div style="height:8px"></div>
+          <div class="muted" style="font-size:12px">Giftefoged: ${fmt.hours(w.breakdown.officiant)} t · Vidne: ${fmt.hours(w.breakdown.witness)} t</div>
+        `;
+        root.appendChild(el);
+      }
+
+      // handlers
+      $$$('button[data-action]', root).forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          const action = e.currentTarget.getAttribute('data-action');
+          if(action==='del') deleteResource(id);
+          if(action==='edit') editResource(id);
+        });
+      });
+    }
+
+    function renderCalendar(){
+      const grid = $$('#calendarGrid');
+      grid.innerHTML = '';
+
+      const monday = startOfWeekMonday(state.weekAnchor);
+      const days = Array.from({length:7}, (_,i)=>addDays(monday,i));
+
+      const startHour = 8;
+      const endHour = 17; // exclusive
+      const hours = Array.from({length:endHour-startHour}, (_,i)=>startHour+i);
+
+      // Header row
+      grid.appendChild(cell('head',''));
+      for(const d of days){
+        const el = cell('cell head', `
+          <div class="dayname">${d.toLocaleDateString('da-DK',{weekday:'long'})}</div>
+          <div class="daydate">${d.toLocaleDateString('da-DK',{day:'2-digit',month:'2-digit'})}</div>
+        `);
+        grid.appendChild(el);
+      }
+
+      // Body rows
+      for(const h of hours){
+        grid.appendChild(cell('cell time', `<div>${String(h).padStart(2,'0')}:00</div>`));
+        for(let di=0;di<7;di++){
+          const slot = cell('cell', '');
+          slot.dataset.dayIndex = String(di);
+          slot.dataset.hour = String(h);
+          slot.title = 'Klik for at oprette vielse her';
+          slot.addEventListener('click', (e) => {
+            // Avoid when clicking event
+            if(e.target.closest('.event')) return;
+            const day = addDays(monday, di);
+            const dt = new Date(day);
+            dt.setHours(h,0,0,0);
+            setDatetimeLocal($$('#wedStart'), dt);
+            $$('#wedDuration').focus();
+          });
+          grid.appendChild(slot);
+        }
+      }
+
+      // Place events
+      const ws = getWeddingsInWeek(monday);
+      for(const w of ws){
+        const start = new Date(w.startISO);
+        const end = weddingEnd(w);
+        const dayIndex = (start.getDay()+6)%7; // Monday=0
+        const baseRow = Math.floor(start.getHours()) - startHour;
+        if(dayIndex<0 || dayIndex>6) continue;
+        if(baseRow<0 || baseRow>=hours.length) continue;
+
+        // Find the day cell at that row
+        const rowIndexInGrid = 1 + baseRow; // header row is 0
+        const cellIndex = (rowIndexInGrid*(1+7)) + (1 + dayIndex);
+        const targetCell = grid.children[cellIndex];
+
+        // Relative positioning inside the cell: use minutes offset within hour and duration in hours
+        const minutesIntoHour = start.getMinutes();
+        const durationMin = w.durationMin;
+        const height = Math.max(18, (durationMin/60)*46 - 8); // 46px per hour cell
+        const top = Math.min(40, (minutesIntoHour/60)*46);
+
+        const ev = document.createElement('div');
+        ev.className = 'event' + (state.selectedWeddingId===w.id ? ' selected' : '');
+        ev.style.top = `${top}px`;
+        ev.style.height = `${height}px`;
+        ev.dataset.id = w.id;
+
+        const off = state.resources.find(r => r.id===w.assignedOfficiantId);
+        const witIds = (w.assignedWitnessIds||[]).filter(Boolean);
+        const witNames = witIds.map(id => state.resources.find(r=>r.id===id)?.name).filter(Boolean);
+
+        ev.innerHTML = `
+          <div class="t">Vielse</div>
+          <div class="s">${fmt.time(start)}–${fmt.time(end)} · Vidner: ${w.witnessCount||0}</div>
+          <div class="s">${off ? 'GF: '+escapeHtml(off.name) : 'GF: (ikke valgt)'}${w.witnessCount? ' · ' + (witNames.length? 'V: '+escapeHtml(witNames.join(', ')):'V: (ikke valgt)') : ''}</div>
+        `;
+
+        ev.addEventListener('click', () => {
+          state.selectedWeddingId = w.id;
+          render();
+        });
+
+        targetCell.appendChild(ev);
+      }
+    }
+
+    function renderWeddingsList(){
+      const monday = startOfWeekMonday(state.weekAnchor);
+      const list = $$('#weddingsList');
+      list.innerHTML = '';
+
+      const ws = getWeddingsInWeek(monday)
+        .sort((a,b) => state.sortAsc ? (new Date(a.startISO)-new Date(b.startISO)) : (new Date(b.startISO)-new Date(a.startISO)));
+
+      if(ws.length===0){
+        list.innerHTML = `<div class="muted">Ingen vielser i denne uge endnu.</div>`;
+        return;
+      }
+
+      for(const w of ws){
+        const start = new Date(w.startISO);
+        const end = weddingEnd(w);
+        const off = state.resources.find(r => r.id===w.assignedOfficiantId);
+        const witIds = (w.assignedWitnessIds||[]).filter(Boolean);
+        const witNames = witIds.map(id => state.resources.find(r=>r.id===id)?.name).filter(Boolean);
+
+        const el = document.createElement('div');
+        el.className = 'item';
+        el.style.borderColor = (state.selectedWeddingId===w.id) ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.1)';
+        el.innerHTML = `
+          <div class="top">
+            <div>
+              <div class="title">${fmt.date(start)} · ${fmt.time(start)}–${fmt.time(end)} (${w.durationMin} min)</div>
+              <div class="meta">GF: ${off?escapeHtml(off.name):'(ikke valgt)'} · Vidner (${w.witnessCount||0}): ${w.witnessCount ? (witNames.length?escapeHtml(witNames.join(', ')):'(ikke valgt)') : '—'}</div>
+            </div>
+            <div class="actions">
+              <button class="btn small secondary" data-action="select" data-id="${w.id}">Vælg</button>
+            </div>
+          </div>
+        `;
+        list.appendChild(el);
+      }
+
+      $$$('button[data-action="select"]', list).forEach(b=>{
+        b.addEventListener('click', (e)=>{
+          state.selectedWeddingId = e.currentTarget.getAttribute('data-id');
+          render();
+        });
+      });
+    }
+
+    function renderSelectedWeddingPanel(){
+      const w = state.weddings.find(x => x.id===state.selectedWeddingId);
+      const empty = $$('#selEmpty');
+      const editor = $$('#selEditor');
+
+      if(!w){
+        empty.style.display='block';
+        editor.style.display='none';
+        $$('#selMeta').textContent = 'Klik på en vielse i kalenderen eller listen.';
+        return;
+      }
+
+      empty.style.display='none';
+      editor.style.display='block';
+
+      const start = new Date(w.startISO);
+      const end = weddingEnd(w);
+      $$('#selMeta').textContent = `${fmt.date(start)} · ${fmt.time(start)}–${fmt.time(end)} · ${w.durationMin} min · Vidner: ${w.witnessCount||0}`;
+
+      // Fill selects with availability-filtered options
+      fillResourceSelect($$('#selOfficiant'), 'officiant', w, w.assignedOfficiantId);
+      fillResourceSelect($$('#selWitness1'), 'witness', w, (w.assignedWitnessIds||[])[0]||null, {allowNone:true, labelNone:'(ingen)'});
+      fillResourceSelect($$('#selWitness2'), 'witness', w, (w.assignedWitnessIds||[])[1]||null, {allowNone:true, labelNone:'(ingen)'});
+
+      // Disable witness selects if witnessCount smaller
+      $$('#selWitness1').disabled = (w.witnessCount||0) < 1;
+      $$('#selWitness2').disabled = (w.witnessCount||0) < 2;
+
+      const hint = [];
+      hint.push('Kun ressourcer der er ledige i tidsrummet vises (eller allerede valgt for denne vielse).');
+      hint.push('Overstiger en ressource sine ugentlige timer, markeres det i ressourcelisten.');
+      $$('#selHints').textContent = hint.join(' ');
+    }
+
+    function fillResourceSelect(selectEl, role, wedding, selectedId, opts={}){
+      const { allowNone=false, labelNone='(vælg)' } = opts;
+      const startISO = wedding.startISO;
+      const dur = wedding.durationMin;
+
+      const options = [];
+      if(allowNone){
+        options.push({id:'', label: labelNone});
+      }else{
+        options.push({id:'', label:'(vælg)'});
+      }
+
+      for(const r of state.resources){
+        if(!resourceCanDoRole(r, role)) continue;
+        const free = resourceIsFree(r.id, startISO, dur, wedding.id);
+        const keep = (r.id===selectedId);
+        if(!free && !keep) continue;
+        options.push({id:r.id, label:`${r.name} · ${fmt.hours(+r.weeklyHours||0)} t/uge · ${empLabel(r.employment)}`});
+      }
+
+      selectEl.innerHTML = '';
+      for(const o of options){
+        const opt = document.createElement('option');
+        opt.value = o.id;
+        opt.textContent = o.label;
+        selectEl.appendChild(opt);
+      }
+      selectEl.value = selectedId || '';
+
+      // attach change handler (replace old by setting oninput)
+      selectEl.onchange = () => {
+        const val = selectEl.value || null;
+        if(role==='officiant'){
+          wedding.assignedOfficiantId = val;
+        }else{
+          const idx = (selectEl.id==='selWitness1') ? 0 : 1;
+          if(!wedding.assignedWitnessIds) wedding.assignedWitnessIds=[null,null];
+          wedding.assignedWitnessIds[idx] = val;
+        }
+        // prevent duplicate witness selection
+        if(wedding.assignedWitnessIds && wedding.assignedWitnessIds[0] && wedding.assignedWitnessIds[0]===wedding.assignedWitnessIds[1]){
+          // If same chosen twice, clear the other
+          if(selectEl.id==='selWitness1') wedding.assignedWitnessIds[1]=null;
+          if(selectEl.id==='selWitness2') wedding.assignedWitnessIds[0]=null;
+        }
+        render();
+      };
+    }
+
+    function renderStats(){
+      const monday = startOfWeekMonday(state.weekAnchor);
+      const ws = getWeddingsInWeek(monday);
+      const demand = calcWeekDemandHours(monday);
+      const cap = calcWeekCapacityHours(monday);
+
+      $$('#kpiWeddingCount').textContent = String(ws.length);
+      $$('#kpiTotalHours').textContent = fmt.hours(demand.total);
+
+      // Bars & labels (demand / capacity)
+      const offPct = cap.officiant>0 ? Math.min(100, (demand.officiant/cap.officiant)*100) : (demand.officiant>0 ? 100 : 0);
+      const witPct = cap.witness>0 ? Math.min(100, (demand.witness/cap.witness)*100) : (demand.witness>0 ? 100 : 0);
+
+      $$('#officiantHoursLbl').textContent = `${fmt.hours(demand.officiant)} / ${fmt.hours(cap.officiant)} t`;
+      $$('#witnessHoursLbl').textContent = `${fmt.hours(demand.witness)} / ${fmt.hours(cap.witness)} t`;
+      $$('#offBar').style.width = `${offPct}%`;
+      $$('#witBar').style.width = `${witPct}%`;
+
+      const offOk = demand.officiant <= cap.officiant;
+      const witOk = demand.witness <= cap.witness;
+      $$('#offStatus').textContent = offOk ? 'OK' : 'Mangler';
+      $$('#witStatus').textContent = witOk ? 'OK' : 'Mangler';
+      $$('#offDot').className = 'dot ' + (offOk ? 'good' : 'warn');
+      $$('#witDot').className = 'dot ' + (witOk ? 'good' : 'warn');
+
+      // Shortage suggestion for timelønnede giftefogeder
+      const shortageBox = $$('#shortageBox');
+      const conflicts = findConflictsInWeek(monday);
+      const conflictBox = $$('#conflictBox');
+
+      const fixedShort = Math.max(0, demand.officiant - cap.offFixed);
+      const hourlyPool = state.resources.filter(r => resourceCanDoRole(r,'officiant') && r.employment==='hourly');
+      const hourlyCap = hourlyPool.reduce((s,r)=>s+(+r.weeklyHours||0),0);
+      const hourlyNeed = Math.max(0, fixedShort - hourlyCap);
+
+      const tip = [];
+      if(fixedShort > 0){
+        tip.push(`<b>Bemærk:</b> Efterspørgslen på giftefoged-timer overstiger fast kapacitet med <b>${fmt.hours(fixedShort)} t</b> i ugen.`);
+        if(hourlyNeed>0){
+          tip.push(`Du mangler stadig ca. <b>${fmt.hours(hourlyNeed)} t</b> selv hvis alle timelønnede bruges fuldt ud.`);
+        }else{
+          tip.push(`De timelønnede i systemet kan (kapacitetsmæssigt) dække hullet, hvis de planlægges uden konflikter.`);
+        }
+        tip.push(`<span class="muted">Tip: Opret flere timelønnede ressourcer med ugentlige timer for at se effekten.</span>`);
+        shortageBox.innerHTML = tip.join('<br/>');
+        shortageBox.style.display='block';
+      }else{
+        shortageBox.style.display='none';
+      }
+
+      if(conflicts.length){
+        const lines = conflicts.slice(0,4).map(c => {
+          const aS = fmt.time(new Date(c.a.startISO)), aE = fmt.time(weddingEnd(c.a));
+          const bS = fmt.time(new Date(c.b.startISO)), bE = fmt.time(weddingEnd(c.b));
+          return `• <b>${escapeHtml(c.resource.name)}</b> er dobbeltbooket (${aS}–${aE} og ${bS}–${bE})`;
+        });
+        conflictBox.innerHTML = `<b>Konflikter:</b><br/>${lines.join('<br/>')}${conflicts.length>4 ? `<br/><span class="muted">(+${conflicts.length-4} flere)</span>`:''}`;
+        conflictBox.style.display='block';
+      }else{
+        conflictBox.style.display='none';
+      }
+    }
+
+    function renderWorkload(){
+      const monday = startOfWeekMonday(state.weekAnchor);
+      const workload = calcWeekWorkloadByResource(monday);
+      const root = $$('#workloadList');
+      root.innerHTML = '';
+
+      if(state.resources.length===0){
+        root.innerHTML = `<div class="muted">Tilføj ressourcer for at se belastning.</div>`;
+        return;
+      }
+
+      const sorted = [...state.resources].sort((a,b)=>{
+        const wa = (workload.get(a.id)?.hours||0) / ((+a.weeklyHours||0)||1);
+        const wb = (workload.get(b.id)?.hours||0) / ((+b.weeklyHours||0)||1);
+        return wb - wa;
+      });
+
+      for(const r of sorted){
+        const w = workload.get(r.id) || {hours:0,count:0,breakdown:{officiant:0,witness:0}};
+        const used = w.hours;
+        const cap = (+r.weeklyHours||0);
+        const pct = cap>0 ? Math.min(100, (used/cap)*100) : 0;
+        const over = used > cap;
+
+        const el = document.createElement('div');
+        el.className='item';
+        el.innerHTML = `
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <div style="font-weight:900">${escapeHtml(r.name)}</div>
+              <div class="meta">${roleLabel(r.role)} · ${fmt.hours(used)} / ${fmt.hours(cap)} t · Opgaver: ${w.count}</div>
+            </div>
+            <span class="chip"><span class="dot ${over?'warn':'good'}"></span><span>${over?'Over':'OK'}</span></span>
+          </div>
+          <div style="height:8px"></div>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+        `;
+        root.appendChild(el);
+      }
+    }
+
+    function cell(cls, html){
+      const el = document.createElement('div');
+      el.className = cls;
+      el.innerHTML = html;
+      return el;
+    }
+
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    /**********************
+     * Mutations
+     **********************/
+    function addResource(){
+      const name = $$('#resName').value.trim();
+      const weeklyHours = parseFloat($$('#resHours').value);
+      const role = $$('#resRole').value;
+      const employment = $$('#resEmployment').value;
+      if(!name){ alert('Angiv navn.'); return; }
+      if(!(weeklyHours>=0)){ alert('Angiv ugentlige timer.'); return; }
+
+      state.resources.push({
+        id: uid('res'),
+        name,
+        role,
+        employment,
+        weeklyHours,
+      });
+
+      $$('#resName').value='';
+      render();
+    }
+
+    function editResource(id){
+      const r = state.resources.find(x=>x.id===id);
+      if(!r) return;
+      const name = prompt('Navn:', r.name);
+      if(name===null) return;
+      const hours = prompt('Ugentlige timer:', String(r.weeklyHours));
+      if(hours===null) return;
+      const weeklyHours = parseFloat(hours);
+      if(!name.trim() || !(weeklyHours>=0)){
+        alert('Ugyldige værdier.');
+        return;
+      }
+      r.name = name.trim();
+      r.weeklyHours = weeklyHours;
+      render();
+    }
+
+    function deleteResource(id){
+      const r = state.resources.find(x=>x.id===id);
+      if(!r) return;
+      if(!confirm(`Slet ressource “${r.name}”?\nTildelinger til vielser bliver fjernet.`)) return;
+
+      // Remove from weddings assignments
+      for(const w of state.weddings){
+        if(w.assignedOfficiantId===id) w.assignedOfficiantId=null;
+        if(Array.isArray(w.assignedWitnessIds)){
+          w.assignedWitnessIds = w.assignedWitnessIds.map(x=>x===id?null:x);
+        }
+      }
+      state.resources = state.resources.filter(x=>x.id!==id);
+      render();
+    }
+
+    function addWedding(){
+      const startVal = $$('#wedStart').value;
+      const durationMin = parseInt($$('#wedDuration').value, 10);
+      const witnessCount = parseInt($$('#wedWitnessCount').value, 10);
+
+      if(!startVal){ alert('Vælg start (dato & tid).'); return; }
+      if(!(durationMin>0)){ alert('Varighed skal være > 0.'); return; }
+      if(!(witnessCount>=0 && witnessCount<=2)){ alert('Vidner skal være 0–2.'); return; }
+
+      const start = new Date(startVal);
+      if(isNaN(start.getTime())){ alert('Ugyldig starttid.'); return; }
+
+      state.weddings.push({
+        id: uid('wed'),
+        startISO: start.toISOString(),
+        durationMin,
+        witnessCount,
+        assignedOfficiantId: null,
+        assignedWitnessIds: [null, null],
+      });
+
+      // Auto-select newly added
+      state.selectedWeddingId = state.weddings[state.weddings.length-1].id;
+      render();
+    }
+
+    function deleteSelectedWedding(){
+      const id = state.selectedWeddingId;
+      const w = state.weddings.find(x=>x.id===id);
+      if(!w) return;
+      if(!confirm('Slet den valgte vielse?')) return;
+      state.weddings = state.weddings.filter(x=>x.id!==id);
+      state.selectedWeddingId = null;
+      render();
+    }
+
+    function clearAssignment(){
+      const w = state.weddings.find(x=>x.id===state.selectedWeddingId);
+      if(!w) return;
+      w.assignedOfficiantId=null;
+      w.assignedWitnessIds=[null,null];
+      render();
+    }
+
+    function autoAssignWeek(){
+      const monday = startOfWeekMonday(state.weekAnchor);
+      const ws = getWeddingsInWeek(monday).sort((a,b)=>new Date(a.startISO)-new Date(b.startISO));
+
+      // Greedy: assign earliest available resources.
+      for(const w of ws){
+        // officiant
+        if(!w.assignedOfficiantId){
+          const cands = state.resources.filter(r => resourceCanDoRole(r,'officiant'));
+          const pick = cands.find(r => resourceIsFree(r.id, w.startISO, w.durationMin, w.id));
+          if(pick) w.assignedOfficiantId = pick.id;
+        }
+        // witnesses
+        const need = w.witnessCount||0;
+        if(!w.assignedWitnessIds) w.assignedWitnessIds=[null,null];
+        for(let i=0;i<need;i++){
+          if(w.assignedWitnessIds[i]) continue;
+          const taken = new Set([w.assignedOfficiantId, ...w.assignedWitnessIds].filter(Boolean));
+          const cands = state.resources.filter(r => resourceCanDoRole(r,'witness') && !taken.has(r.id));
+          const pick = cands.find(r => resourceIsFree(r.id, w.startISO, w.durationMin, w.id));
+          if(pick) w.assignedWitnessIds[i] = pick.id;
+        }
+      }
+
+      // write back changes to main state by ids
+      for(const w of ws){
+        const idx = state.weddings.findIndex(x=>x.id===w.id);
+        if(idx>=0) state.weddings[idx] = { ...state.weddings[idx], ...w };
+      }
+
+      render();
+    }
+
+    function sortWeddingsToggle(){
+      state.sortAsc = !state.sortAsc;
+      render();
+    }
+
+    /**********************
+     * Import/Export
+     **********************/
+    function exportData(){
+      const data = JSON.stringify({
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        resources: state.resources,
+        weddings: state.weddings,
+      }, null, 2);
+      prompt('Kopiér JSON-data herfra:', data);
+    }
+
+    function importData(){
+      const raw = prompt('Indsæt JSON-data:');
+      if(raw===null) return;
+      try{
+        const data = JSON.parse(raw);
+        if(!data || typeof data !== 'object') throw new Error('Ugyldig JSON');
+        if(Array.isArray(data.resources)) state.resources = data.resources;
+        if(Array.isArray(data.weddings)) state.weddings = data.weddings;
+        state.selectedWeddingId = null;
+        render();
+      }catch(e){
+        alert('Kunne ikke importere. Tjek JSON-format.');
+      }
+    }
+
+    /**********************
+     * Demo / Reset
+     **********************/
+    function setDemo(){
+      const now = new Date();
+      const monday = startOfWeekMonday(now);
+
+      state.resources = [
+        {id:uid('res'), name:'Mette (fast)', role:'officiant', employment:'fixed', weeklyHours:22},
+        {id:uid('res'), name:'Jonas (fast)', role:'officiant', employment:'fixed', weeklyHours:18},
+        {id:uid('res'), name:'Sara (time)', role:'officiant', employment:'hourly', weeklyHours:12},
+        {id:uid('res'), name:'Aisha (vidne)', role:'witness', employment:'fixed', weeklyHours:10},
+        {id:uid('res'), name:'Lars (vidne)', role:'witness', employment:'fixed', weeklyHours:10},
+        {id:uid('res'), name:'Nina (begge)', role:'both', employment:'hourly', weeklyHours:8},
+      ];
+
+      const mk = (dayIndex, hour, min, dur, wit) => {
+        const d = addDays(monday, dayIndex);
+        d.setHours(hour, min, 0, 0);
+        return { id:uid('wed'), startISO:d.toISOString(), durationMin:dur, witnessCount:wit, assignedOfficiantId:null, assignedWitnessIds:[null,null] };
+      };
+
+      state.weddings = [
+        mk(0, 9, 0, 30, 2),
+        mk(0, 10, 0, 30, 2),
+        mk(1, 11, 0, 30, 2),
+        mk(2, 13, 0, 45, 2),
+        mk(3, 9, 30, 30, 0),
+        mk(4, 12, 0, 30, 2),
+        mk(4, 13, 0, 30, 2),
+      ];
+
+      state.weekAnchor = monday;
+      state.selectedWeddingId = null;
+      render();
+    }
+
+    function clearAll(){
+      if(!confirm('Nulstil alt (ressourcer og vielser)?')) return;
+      state.resources=[];
+      state.weddings=[];
+      state.selectedWeddingId=null;
+      save();
+      render();
+    }
+
+    /**********************
+     * UI helpers
+     **********************/
+    function setDatetimeLocal(input, date){
+      // datetime-local expects local time (no timezone info)
+      const pad = (n)=>String(n).padStart(2,'0');
+      const y = date.getFullYear();
+      const m = pad(date.getMonth()+1);
+      const d = pad(date.getDate());
+      const hh = pad(date.getHours());
+      const mm = pad(date.getMinutes());
+      input.value = `${y}-${m}-${d}T${hh}:${mm}`;
+    }
+
+    function initDefaultStart(){
+      const now = new Date();
+      now.setMinutes(0,0,0);
+      now.setHours(Math.max(8, now.getHours()+1));
+      setDatetimeLocal($$('#wedStart'), now);
+    }
+
+    /**********************
+     * Wire up events
+     **********************/
+    function bind(){
+      $$('#btnAddResource').addEventListener('click', addResource);
+      $$('#btnAddWedding').addEventListener('click', addWedding);
+      $$('#btnDeleteWedding').addEventListener('click', deleteSelectedWedding);
+      $$('#btnClearAssignment').addEventListener('click', clearAssignment);
+      $$('#btnAutoAssign').addEventListener('click', autoAssignWeek);
+      $$('#btnSortWeddings').addEventListener('click', sortWeddingsToggle);
+
+      $$('#btnPrevWeek').addEventListener('click', ()=>{ state.weekAnchor = addDays(startOfWeekMonday(state.weekAnchor), -7); render(); });
+      $$('#btnNextWeek').addEventListener('click', ()=>{ state.weekAnchor = addDays(startOfWeekMonday(state.weekAnchor), 7); render(); });
+      $$('#btnToday').addEventListener('click', ()=>{ state.weekAnchor = new Date(); render(); });
+
+      $$('#btnResetDemo').addEventListener('click', setDemo);
+      $$('#btnClearAll').addEventListener('click', clearAll);
+
+      $$('#btnExport').addEventListener('click', exportData);
+      $$('#btnImport').addEventListener('click', importData);
+
+      // Keyboard shortcuts
+      document.addEventListener('keydown', (e)=>{
+        if((e.ctrlKey||e.metaKey) && e.key==='k'){
+          e.preventDefault();
+          initDefaultStart();
+          $$('#wedDuration').focus();
+        }
+      });
+    }
+
+    /**********************
+     * Startup
+     **********************/
+    load();
+    bind();
+    initDefaultStart();
+    render();
+
+  </script>
+</body>
+</html>
